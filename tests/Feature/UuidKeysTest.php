@@ -12,10 +12,16 @@ use Asignua\FilamentSecurityScanner\Tests\TestCase;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\MariaDbConnection;
+use Illuminate\Database\MySqlConnection;
+use Illuminate\Database\SQLiteConnection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use PDO;
+use ReflectionMethod;
 use Workbench\App\Models\User;
 
 /**
@@ -132,6 +138,46 @@ class UuidKeysTest extends TestCase
         $finding->forceFill(['status_by_id' => self::UUID])->save();
         $this->assertSame(self::UUID, $finding->fresh()?->status_by_id);
         $this->assertSame(self::UUID, ActorKey::of(self::UUID));
+    }
+
+    public function test_the_upgrade_retypes_a_column_holding_integers_for_uuid_users(): void
+    {
+        if (User::usesUuidKeys()) {
+            $this->assertFalse(ActorKey::integerColumn());
+
+            return;
+        }
+
+        // Integers a 1.1 install may hold (0 included); on MariaDB and PostgreSQL they are cleared on the way to uuid.
+        $zero = $this->makeFinding('storage/app/public/uploads/zero.php');
+        $seven = $this->makeFinding('storage/app/public/uploads/seven.php');
+        DB::table('security_findings')->where('id', $zero->getKey())->update(['status_by_id' => 0]);
+        DB::table('security_findings')->where('id', $seven->getKey())->update(['status_by_id' => 7]);
+        config()->set('auth.providers.users.model', KeyUuidUser::class);
+        $this->upgrade();
+        $this->upgrade();
+
+        $this->assertFalse(ActorKey::integerColumn());
+        $this->assertSame(2, DB::table('security_findings')->whereIn('id', [$zero->getKey(), $seven->getKey()])->count());
+        $zero->forceFill(['status_by_id' => self::UUID])->save();
+        $this->assertSame(self::UUID, $zero->fresh()?->status_by_id);
+    }
+
+    public function test_the_upgrade_recognises_mariadb_by_driver_and_by_server_version(): void
+    {
+        $migration = include __DIR__.'/../../database/migrations/2026_11_30_000003_change_status_by_id_to_the_user_key_type_in_security_findings.php';
+        $isMaria = new ReflectionMethod($migration, 'isMaria');
+        $server = function (string $version): PDO {
+            $pdo = $this->createStub(PDO::class);
+            $pdo->method('getAttribute')->willReturn($version);
+
+            return $pdo;
+        };
+
+        $this->assertTrue($isMaria->invoke($migration, new MariaDbConnection($server('11.4.13-MariaDB'))));
+        $this->assertTrue($isMaria->invoke($migration, new MySqlConnection($server('5.5.5-11.4.13-MariaDB-ubu2404'))));
+        $this->assertFalse($isMaria->invoke($migration, new MySqlConnection($server('8.4.7'))));
+        $this->assertFalse($isMaria->invoke($migration, new SQLiteConnection($server('3.46.1'))));
     }
 
     public function test_the_upgrade_types_plain_string_users_as_strings(): void

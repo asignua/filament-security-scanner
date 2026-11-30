@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -54,6 +56,17 @@ return new class extends Migration
             return;
         }
 
+        if ($kind === 'uuid' && $this->isMaria($db)) {
+            // MariaDB 10.7+ (the `mariadb` driver) has a native uuid type and refuses to change an integer column to it,
+            // even when every value is NULL. An integer here never was the key of a UUID user (see above), so it is
+            // cleared, and the column goes through char(36) on its way to uuid.
+            $db->table($table)->whereNotNull('status_by_id')->update(['status_by_id' => null]);
+
+            Schema::table($table, function (Blueprint $blueprint): void {
+                $blueprint->char('status_by_id', 36)->nullable()->change();
+            });
+        }
+
         Schema::table($table, function (Blueprint $blueprint) use ($kind): void {
             $column = match ($kind) {
                 'ulid' => $blueprint->ulid('status_by_id'),
@@ -86,6 +99,14 @@ return new class extends Migration
             isset($traits[HasUuids::class]) => 'uuid',
             default => 'string',
         };
+    }
+
+    /**
+     * The `mariadb` driver, or the `mysql` driver connected to a MariaDB server.
+     */
+    private function isMaria(Connection $db): bool
+    {
+        return $db instanceof MySqlConnection && $db->isMaria();
     }
 
     private function isInteger(string $table): bool

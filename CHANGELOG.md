@@ -2,6 +2,12 @@
 
 All notable changes to `asignua/filament-security-scanner` are documented here.
 
+## v1.2.1 - 2026-12-01
+
+Fixed:
+
+- MariaDB 10.7+ with a `HasUuids` user model: the `change_status_by_id_to_the_user_key_type_in_security_findings` migration failed (`Cannot cast 'bigint unsigned' as 'uuid'`, even with every `status_by_id` NULL), because MariaDB refuses to change an integer column to its native `uuid` type. On MariaDB (the `mariadb` driver, or `mysql` connected to a MariaDB server) the old integer values are now cleared (they never were the key of a UUID user; `status_by_label` still names who it was) and the column goes through `char(36)` to `uuid`. MySQL, PostgreSQL and SQLite are unchanged.
+
 ## v1.2.0 - 2026-11-30
 
 - **UUID / ULID keys:** "who changed a finding" (`status_by_id`) is typed after the user model (bigint for integer keys, `uuid` for `HasUuids`, `char(26)` for `HasUlids`, `varchar(64)` for other string keys) and the triage, quarantine and restore actions store the user's key as it is (it used to be dropped for a non-numeric key). `Quarantine::move()` / `restore()` take `int|string|null $byId`, `SecurityScanJob` takes `int|string|null $userId`.
