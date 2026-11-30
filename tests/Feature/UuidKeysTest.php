@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Asignua\FilamentSecurityScanner\Tests\Feature;
 
 use Asignua\FilamentSecurityScanner\Filament\Resources\Security\Pages\ListSecurityFindings;
+use Asignua\FilamentSecurityScanner\Jobs\SecurityScanJob;
 use Asignua\FilamentSecurityScanner\Support\ActorKey;
 use Asignua\FilamentSecurityScanner\Tests\Concerns\MakesFindings;
 use Asignua\FilamentSecurityScanner\Tests\TestCase;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -57,10 +59,39 @@ class UuidKeysTest extends TestCase
         $this->assertNotNull($finding->fresh()?->status_by_id);
     }
 
+    public function test_the_scan_job_is_dispatched_with_the_user_key(): void
+    {
+        $root = sys_get_temp_dir().'/ss-job-'.bin2hex(random_bytes(4));
+        File::ensureDirectoryExists($root);
+        $this->app->setBasePath($root);
+        config(['security-scanner.enabled' => true, 'security-scanner.zones' => []]);
+
+        try {
+            // As the README tells hosts to: auth()->id(), a UUID with UUID users.
+            SecurityScanJob::dispatchSync(auth()->id());
+            // A UUID key with integer users too: no TypeError, and nobody is found to notify.
+            SecurityScanJob::dispatchSync(self::UUID);
+        } finally {
+            File::deleteDirectory($root);
+        }
+
+        /** @var User $user */
+        $user = auth()->user();
+        $this->assertSame(1, $user->notifications()->count());
+    }
+
     public function test_a_string_key_never_reaches_an_integer_column(): void
     {
         $this->assertSame(42, ActorKey::of('42'));
         $this->assertSame(42, ActorKey::of(42));
+        $this->assertSame(0, ActorKey::of('0'));
+        $this->assertSame(PHP_INT_MAX, ActorKey::of((string) PHP_INT_MAX));
+        $this->assertSame(1234567890123456789, ActorKey::of('1234567890123456789'));
+
+        // Not canonical integers: as strings for a string column, never for an integer one.
+        foreach (['000123', '9223372036854775808', '-1', '+1', '1e3'] as $id) {
+            $this->assertSame(User::usesUuidKeys() ? $id : null, ActorKey::of($id), $id);
+        }
         $this->assertNull(ActorKey::of(null));
         $this->assertNull(ActorKey::of(''));
         $this->assertNull(ActorKey::of(str_repeat('a', 65)));
@@ -103,6 +134,24 @@ class UuidKeysTest extends TestCase
         $this->assertSame(self::UUID, ActorKey::of(self::UUID));
     }
 
+    public function test_the_upgrade_types_plain_string_users_as_strings(): void
+    {
+        if (User::usesUuidKeys()) {
+            $this->assertFalse(ActorKey::integerColumn());
+
+            return;
+        }
+
+        $finding = $this->makeFinding();
+        config()->set('auth.providers.users.model', KeyStringUser::class);
+        $this->upgrade();
+
+        $this->assertFalse(ActorKey::integerColumn());
+        $this->assertContains($this->columnType(), ['varchar', 'string', 'character varying']);
+        $finding->forceFill(['status_by_id' => 'admin@example.test'])->save();
+        $this->assertSame('admin@example.test', $finding->fresh()?->status_by_id);
+    }
+
     public function test_the_upgrade_types_ulid_users_as_ulids(): void
     {
         if (User::usesUuidKeys()) {
@@ -119,6 +168,13 @@ class UuidKeysTest extends TestCase
 }
 
 class KeyIntUser extends Model {}
+
+class KeyStringUser extends Model
+{
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+}
 
 class KeyUuidUser extends Model
 {

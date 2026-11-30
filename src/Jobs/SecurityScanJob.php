@@ -52,7 +52,10 @@ final class SecurityScanJob implements ShouldQueue
 
     public int $timeout = self::TIMEOUT_SECONDS;
 
-    public function __construct(private readonly ?int $userId = null) {}
+    /**
+     * @param int|string|null $userId the initiator's key (`auth()->id()`: an integer, UUID, ULID or string key)
+     */
+    public function __construct(private readonly int|string|null $userId = null) {}
 
     public function handle(): void
     {

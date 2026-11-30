@@ -34,8 +34,9 @@ final class ActorKey
             return null;
         }
 
-        if (ctype_digit($id) && strlen($id) < 19) {
-            return (int) $id;
+        // A canonical integer ("0", "42", up to PHP_INT_MAX; not "007") is an integer key.
+        if (preg_match('/^(0|[1-9]\d*)$/', $id) === 1 && is_int($int = filter_var($id, FILTER_VALIDATE_INT))) {
+            return $int;
         }
 
         return self::integerColumn() ? null : $id;
