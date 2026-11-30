@@ -2,6 +2,12 @@
 
 All notable changes to `asignua/filament-security-scanner` are documented here.
 
+## v1.2.0 - 2026-11-30
+
+- **UUID / ULID keys:** "who changed a finding" (`status_by_id`) is typed after the user model (bigint, `uuid`, `ulid`) and the triage, quarantine and restore actions store the user's key as it is (it used to be dropped for a non-numeric key). `Quarantine::move()` / `restore()` take `int|string|null $byId`.
+- New migration `change_status_by_id_to_the_user_key_type_in_security_findings` (runs with `php artisan migrate`): a no-op for integer users, so existing installs keep their schema; with UUID / ULID users it changes the bigint column to the user key type. Until then such a key is left out (the label still names the user).
+- The suite also runs with UUID user keys (extra CI job).
+
 ## v1.1.0 - 2026-11-10
 
 - Requires Filament ^5.11.2; replaced deprecated Filament API calls: Requires Filament ^5.11.2; replaced deprecated Filament API calls (BaseFilter::schema() → form() in the findings table).

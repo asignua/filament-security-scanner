@@ -46,7 +46,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $mime
  * @property SecurityFindingStatus $status
  * @property \Illuminate\Support\Carbon|null $status_changed_at
- * @property int|null $status_by_id
+ * @property int|string|null $status_by_id
  * @property string|null $status_by_label
  * @property string|null $status_note
  * @property string|null $quarantine_path

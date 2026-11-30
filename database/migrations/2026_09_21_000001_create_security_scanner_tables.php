@@ -52,6 +52,15 @@ return new class extends Migration
         return (string) config('security-scanner.tables.prefix', '');
     }
 
+    private function userKeyColumn(Blueprint $table, string $column): Illuminate\Database\Schema\ColumnDefinition
+    {
+        $model = config('auth.providers.users.model');
+
+        return is_string($model) && is_subclass_of($model, Illuminate\Database\Eloquent\Model::class)
+            ? $table->foreignIdFor($model, $column)
+            : $table->unsignedBigInteger($column);
+    }
+
     public function up(): void
     {
         if (!Schema::hasTable($this->prefix().'security_scans')) {
@@ -107,7 +116,8 @@ return new class extends Migration
 
                 $table->string('status', 16)->default('new');
                 $table->timestamp('status_changed_at')->nullable();
-                $table->unsignedBigInteger('status_by_id')->nullable()->index();
+                // The user's key, typed after the user model (bigint, UUID or ULID); no foreign key (see above).
+                $this->userKeyColumn($table, 'status_by_id')->nullable()->index();
                 $table->string('status_by_label')->nullable();
                 $table->text('status_note')->nullable();
 

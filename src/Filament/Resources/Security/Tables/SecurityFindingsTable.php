@@ -11,6 +11,7 @@ use Asignua\FilamentSecurityScanner\Models\SecurityScan;
 use Asignua\FilamentSecurityScanner\Scanning\Quarantine;
 use Asignua\FilamentSecurityScanner\SecurityPresenter;
 use Asignua\FilamentSecurityScanner\SecurityScanner;
+use Asignua\FilamentSecurityScanner\Support\ActorKey;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
@@ -218,15 +219,12 @@ class SecurityFindingsTable
     }
 
     /**
-     * Auth::id() is int|string|null by the Authenticatable contract; the status_by_id
-     * column is bigint. The host of this package has an integer key, but the
-     * contract does not promise it, so we normalize in one place.
+     * Auth::id() is int|string|null by the Authenticatable contract: an integer, a UUID or a ULID. The status_by_id
+     * column follows the user model, so the key is stored as it is ({@see ActorKey}).
      */
-    private static function actorId(): ?int
+    private static function actorId(): int|string|null
     {
-        $id = Auth::id();
-
-        return is_int($id) ? $id : (is_numeric($id) ? (int) $id : null);
+        return ActorKey::of(Auth::id());
     }
 
     /**

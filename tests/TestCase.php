@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Asignua\FilamentSecurityScanner\Tests;
 
 use Asignua\FilamentSecurityScanner\SecurityScannerServiceProvider;
+use Asignua\FilamentSecurityScanner\Support\ActorKey;
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
 use Filament\Actions\ActionsServiceProvider;
@@ -31,6 +32,9 @@ abstract class TestCase extends Orchestra
     protected function setUp(): void
     {
         parent::setUp();
+
+        // A static probe of the status_by_id column type; a test that changes the column must not leak it.
+        ActorKey::forget();
 
         $this->actingAs(User::factory()->create());
         Filament::setCurrentPanel('admin');

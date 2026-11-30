@@ -164,7 +164,7 @@ class AccessTest extends TestCase
         $fresh = $finding->fresh();
 
         $this->assertSame(SecurityFindingStatus::Acknowledged, $fresh?->status);
-        $this->assertSame((int) auth()->id(), $fresh?->status_by_id);
+        $this->assertSame((string) auth()->id(), (string) $fresh?->status_by_id);
 
         Livewire::test(ListSecurityFindings::class)->callTableAction('ignore', $finding);
 

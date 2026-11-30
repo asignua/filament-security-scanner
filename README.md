@@ -274,6 +274,15 @@ What the scanner deliberately does not cover:
 - Scanning a bind-mounted Docker volume (macOS/Windows) is many times slower than on Linux.
 - An empty list can mean "all clear" or "the scanner is dead"; look at the last-scan line under the page title.
 
+## UUID / ULID keys
+
+Users keyed by `HasUuids` / `HasUlids` work like integer ones. The only user key the plugin stores is "who changed a
+finding" (`status_by_id`, no foreign key), and its type follows your user model (`auth.providers.users.model`): bigint,
+`uuid` or `ulid`. **Existing installs need nothing:** with integer users the
+`change_status_by_id_to_the_user_key_type_in_security_findings` migration (run by `php artisan migrate`) does nothing;
+with UUID / ULID users it changes the column from bigint to the user key type. Until it has run, the key of such a user
+is left out and the name in `status_by_label` still says who it was.
+
 ## Upgrading from `asign/eegnith-security-scanner`
 
 The two packages share tables, config, env, commands and gate names, so they cannot be installed together (this package

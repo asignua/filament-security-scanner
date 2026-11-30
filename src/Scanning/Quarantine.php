@@ -143,7 +143,7 @@ final class Quarantine
      * button could otherwise move `.env` or an `app/` file and take the site
      * down.
      */
-    public static function move(SecurityFinding $finding, bool $auto, ?string $byLabel = null, ?int $byId = null): string
+    public static function move(SecurityFinding $finding, bool $auto, ?string $byLabel = null, int|string|null $byId = null): string
     {
         if (!$finding->zone_kind instanceof SecurityZoneKind || !$finding->zone_kind->allowsManualQuarantine()) {
             throw new RuntimeException((string) __('security-scanner::ui.Quarantine is available only for upload zones'));
@@ -267,7 +267,7 @@ final class Quarantine
      * Put the file back. ONLY if the original path is still free: an occupied
      * path means a loud refusal, never an overwrite.
      */
-    public static function restore(SecurityFinding $finding, ?string $byLabel = null, ?int $byId = null): void
+    public static function restore(SecurityFinding $finding, ?string $byLabel = null, int|string|null $byId = null): void
     {
         $base = Zones::base();
         $quarantined = $finding->quarantine_path;
