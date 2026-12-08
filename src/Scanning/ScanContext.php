@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentSecurityScanner\Scanning;
 
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 
 /**
  * Everything a scanner needs to know about the current run.
@@ -31,10 +31,10 @@ final readonly class ScanContext
         public RuleSet $rules,
         public array $allowlist = [],
         public array $restrictToPaths = [],
-        public ?Carbon $deadlineAt = null,
+        public ?CarbonInterface $deadlineAt = null,
         public bool $isFirstRun = false,
         public int $maxFileSize = 33554432,
-        /** @var array<string, Carbon> $previousRunsByScanner the last FULL run in which the scanner took part */
+        /** @var array<string, CarbonInterface> $previousRunsByScanner the last FULL run in which the scanner took part */
         public array $previousRunsByScanner = [],
         public bool $forceContentRead = false,
         public ?CandidateSet $candidates = null,
@@ -82,7 +82,7 @@ final readonly class ScanContext
 
         $previous = $this->previousRunsByScanner[$scanner] ?? null;
 
-        if (!$previous instanceof Carbon) {
+        if (!$previous instanceof CarbonInterface) {
             return true;
         }
 
@@ -95,7 +95,7 @@ final readonly class ScanContext
 
     public function outOfTime(): bool
     {
-        return $this->deadlineAt instanceof Carbon && now()->greaterThan($this->deadlineAt);
+        return $this->deadlineAt instanceof CarbonInterface && now()->greaterThan($this->deadlineAt);
     }
 
     /**

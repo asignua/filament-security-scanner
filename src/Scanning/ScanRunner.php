@@ -16,7 +16,7 @@ use Asignua\FilamentSecurityScanner\Scanning\Scanners\CodeIntegrityScanner;
 use Asignua\FilamentSecurityScanner\Scanning\Scanners\EnvironmentHygieneScanner;
 use Asignua\FilamentSecurityScanner\Scanning\Scanners\ObfuscationScanner;
 use Asignua\FilamentSecurityScanner\Scanning\Scanners\UploadZoneScanner;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -93,7 +93,7 @@ final class ScanRunner
 
         foreach ($this->scanners as $scanner) {
             // ->first(), NOT ->value('started_at'): value() returns the raw DB
-            // string bypassing the model casts, so instanceof Carbon would always
+            // string bypassing the model casts, so instanceof CarbonInterface would always
             // be false, the map empty and the gate disabled. That means the whole
             // disk would be read every night, and the run would not show it: it
             // is merely slower.
@@ -104,7 +104,7 @@ final class ScanRunner
                 ->orderByDesc('id')
                 ->first(['id', 'started_at']);
 
-            if ($previous instanceof SecurityScan && $previous->started_at instanceof Carbon) {
+            if ($previous instanceof SecurityScan && $previous->started_at instanceof CarbonInterface) {
                 $previousRunsByScanner[$scanner->id()] = $previous->started_at;
             }
         }

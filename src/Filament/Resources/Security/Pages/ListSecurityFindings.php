@@ -8,8 +8,8 @@ use Asignua\FilamentSecurityScanner\Enums\SecurityScanTrigger;
 use Asignua\FilamentSecurityScanner\Filament\Resources\Security\SecurityResource;
 use Asignua\FilamentSecurityScanner\Models\SecurityScan;
 use Asignua\FilamentSecurityScanner\SecurityPresenter;
+use Carbon\CarbonInterface;
 use Filament\Resources\Pages\ListRecords;
-use Illuminate\Support\Carbon;
 
 class ListSecurityFindings extends ListRecords
 {
@@ -48,13 +48,13 @@ class ListSecurityFindings extends ListRecords
         $line = sprintf(
             '%s: %s — %s',
             __('security-scanner::ui.Last scan'),
-            $when instanceof Carbon ? $when->format('d.m.Y H:i') : '—',
+            $when instanceof CarbonInterface ? $when->format('d.m.Y H:i') : '—',
             $status,
         );
 
         // A run stuck in `running` must be visible: that is exactly how a
         // scanner killed by OOM or a timeout looks.
-        if ($when instanceof Carbon && $when->lt(now()->subDay())) {
+        if ($when instanceof CarbonInterface && $when->lt(now()->subDay())) {
             $line .= ' · '.__('security-scanner::ui.More than a day ago');
         }
 

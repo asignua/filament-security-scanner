@@ -2,6 +2,12 @@
 
 All notable changes to `asignua/filament-security-scanner` are documented here.
 
+## v1.2.2 - 2026-12-08
+
+- Fix: in apps that call `Date::use(CarbonImmutable::class)`, a scan with a time budget failed with a TypeError, and `instanceof Carbon` checks quietly missed immutable dates: the mtime gate never saw the previous run, so every scan read the whole disk again, and the findings page showed "—" for the last scan. Date types and checks are now `Carbon\CarbonInterface`.
+- The test suite also runs with immutable dates (extra CI step).
+- Upgrading: Composer bump, nothing to change.
+
 ## v1.2.1 - 2026-12-01
 
 Fixed:

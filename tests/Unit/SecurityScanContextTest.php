@@ -7,6 +7,7 @@ namespace Asignua\FilamentSecurityScanner\Tests\Unit;
 use Asignua\FilamentSecurityScanner\Scanning\RuleSet;
 use Asignua\FilamentSecurityScanner\Scanning\ScanContext;
 use Asignua\FilamentSecurityScanner\Tests\PureTestCase;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
 /**
@@ -44,6 +45,23 @@ class SecurityScanContextTest extends PureTestCase
 
         $this->assertTrue($context->shouldInspectContent('storage/app/media/12/avatar.jpg', $this->longAgo(), 'obfuscation', time()));
         $this->assertFalse($context->shouldInspectContent('storage/app/media/12/old.jpg', $this->longAgo(), 'obfuscation', $this->longAgo()));
+    }
+
+    /**
+     * Apps that call Date::use(CarbonImmutable::class) get immutable casts: the gate and the deadline must still work.
+     */
+    public function test_immutable_dates_keep_the_gate_and_the_deadline(): void
+    {
+        $context = new ScanContext(
+            base: '/app',
+            zones: [],
+            rules: new RuleSet,
+            deadlineAt: CarbonImmutable::createFromTimestamp(time() + 3600),
+            previousRunsByScanner: ['obfuscation' => CarbonImmutable::createFromTimestamp(time() - 3600)],
+        );
+
+        $this->assertFalse($context->shouldInspectContent('storage/app/certificates/old.pdf', $this->longAgo(), 'obfuscation'));
+        $this->assertTrue($context->shouldInspectContent('storage/app/certificates/new.pdf', time(), 'obfuscation'));
     }
 
     private function context(bool $force): ScanContext
