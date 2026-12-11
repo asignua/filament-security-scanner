@@ -21,7 +21,7 @@ last run", not "the site is safe" - which is why the findings page always shows 
 
 ## Screenshots
 
-![Findings list](https://raw.githubusercontent.com/asignua/filament-security-scanner/v1.0.0/art/findings.jpg)
+![The Security Findings list: severity, rule, file path, status and when each finding was last seen](https://raw.githubusercontent.com/asignua/filament-security-scanner/v1.0.0/art/findings.jpg)
 
 ![A finding with its evidence](https://raw.githubusercontent.com/asignua/filament-security-scanner/v1.0.0/art/finding.jpg)
 
