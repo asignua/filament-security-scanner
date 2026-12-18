@@ -2,6 +2,11 @@
 
 All notable changes to `asignua/filament-security-scanner` are documented here.
 
+## v1.2.3 - 2026-12-18
+
+- Fix (static analysis only): `SecurityScanner::notifyUsersUsing()` now accepts a resolver returning a collection of your user model, e.g. `fn () => User::query()->get()`. PHPStan used to reject it (`Collection<int, User>` is not `Collection<int, Model>`, the collection's value type being invariant); the resolver's PHPDoc type is now `Collection<int, covariant Model>`. No runtime change.
+- Upgrading: Composer bump, nothing to change.
+
 ## v1.2.2 - 2026-12-08
 
 - Fix: in apps that call `Date::use(CarbonImmutable::class)`, a scan with a time budget failed with a TypeError, and `instanceof Carbon` checks quietly missed immutable dates: the mtime gate never saw the previous run, so every scan read the whole disk again, and the findings page showed "—" for the last scan. Date types and checks are now `Carbon\CarbonInterface`.

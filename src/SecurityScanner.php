@@ -53,7 +53,7 @@ final class SecurityScanner
      * The host says who receives in-panel notifications (Filament database
      * notifications).
      *
-     * @param Closure(): Collection<int, \Illuminate\Database\Eloquent\Model> $resolver
+     * @param Closure(): Collection<int, covariant \Illuminate\Database\Eloquent\Model> $resolver
      */
     public static function notifyUsersUsing(Closure $resolver): void
     {
